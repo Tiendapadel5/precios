@@ -111,6 +111,7 @@ const URL_ENVIO = "https://script.google.com/macros/s/AKfycbwr-BlheRJII1lgpFkFUW
 
   <section>
     <h2>Fotos y vídeos</h2>
+    <p class="intro">Fotos en formato JPEG (.jpg) y vídeos de menos de 20 MB.</p>
     <p class="intro" id="sin-huecos">Elige el producto y la marca para ver qué necesitamos.</p>
     <div id="huecos"></div>
   </section>
@@ -137,7 +138,7 @@ const f=(id,titulo,ayuda,mas={})=>({id,titulo,ayuda,clase:"foto",max:1,...mas});
 const CARAS=[f("cara1","Cara delantera","La pala entera, de frente."),f("cara2","Cara trasera","La pala entera, por el otro lado.")];
 const CANTOS=[f("canto1","Canto lateral izquierdo","Todo el borde, de arriba abajo."),f("canto2","Canto lateral derecho","Todo el borde, de arriba abajo."),f("canto3","Canto superior","El borde de la parte de arriba.")];
 const ROTURA=f("defecto","Defecto en detalle","De cerca y bien enfocado. Puedes añadir hasta 4 fotos.",{max:4,esDefecto:true});
-const VIDEO=f("video","Vídeo de toda la pala y del defecto","Un vídeo nítido donde se vean las dos caras, los cantos y el defecto de cerca. Mejor de menos de un minuto.",{clase:"video",max:2,general:true});
+const VIDEO=f("video","Vídeo de toda la pala y del defecto","Un vídeo nítido donde se vean las dos caras, los cantos y el defecto de cerca. Menos de 20 MB.",{clase:"video",max:2,general:true});
 const PALAS={
   "Adidas":[VIDEO],
   "Bullpadel":[...CARAS,...CANTOS,ROTURA,f("matricula","Matrícula de la pala","El número que empieza por 4.")],
@@ -157,9 +158,9 @@ const TIPOS={
   "Mochila o paletero":[GENERAL,ROTURA],
   "Otro producto":[GENERAL,ROTURA]
 };
-const SONIDO=f("sonido","Vídeo del sonido","Mueve o golpea suavemente la pala para que se oiga el ruido. Graba en un sitio sin ruido. Con 10 o 20 segundos basta.",{clase:"video"});
+const SONIDO=f("sonido","Vídeo del sonido","Mueve o golpea suavemente la pala para que se oiga el ruido. Graba en un sitio sin ruido. Con unos 10 segundos basta. Menos de 20 MB.",{clase:"video"});
 const FACTURA=f("factura","Factura o ticket de compra","Foto o PDF donde se vean la fecha y el artículo.",{clase:"doc",max:2});
-const MAX_MB=150, TROZO=2*1024*1024;
+const MAX_MB=20, TROZO=2*1024*1024;
 
 const $=id=>document.getElementById(id), radio=n=>document.querySelector(`[name=${n}]:checked`)?.value||"";
 const archivos={};   // id de hueco -> [{file,url}]
@@ -174,10 +175,10 @@ function huecosActivos(){
   if(t!=="Pala")return TIPOS[t];
   const base=PALAS[$("marcaPala").value], d=radio("defecto"); if(!base||!d)return [];
   if(d==="visible")return base;
-  if(base.some(h=>h.general))return base.map(h=>h.general?{...h,titulo:"Vídeo de toda la pala y del sonido",ayuda:"Un vídeo donde se vean las dos caras y los cantos y se oiga el ruido al mover o golpear suavemente la pala."}:h);
+  if(base.some(h=>h.general))return base.map(h=>h.general?{...h,titulo:"Vídeo de toda la pala y del sonido",ayuda:"Un vídeo donde se vean las dos caras y los cantos y se oiga el ruido al mover o golpear suavemente la pala. Menos de 20 MB."}:h);
   return [...base.map(h=>h.esDefecto?{...h,opcional:true,ayuda:"Solo si se aprecia algo por fuera."}:h),SONIDO];
 }
-const ACEPTA={foto:"image/*",video:"video/*",doc:"image/*,application/pdf"};
+const ACEPTA={foto:"image/jpeg",video:"video/*",doc:"image/jpeg,application/pdf"};
 function pintaHueco(h){
   const lista=archivos[h.id]||[], el=document.createElement("div");
   el.className="hueco"+(lista.length?" listo":""); el.id="h-"+h.id;
@@ -202,9 +203,10 @@ function pintaHueco(h){
       for(const file of inp.files){
         const k=tipoDe(file);
         if(lista.length>=h.max){err=`Puedes adjuntar ${h.max} como máximo.`;break}
+        if(k==="otra"&&h.clase!=="video"){err="La foto tiene que estar en formato JPEG (.jpg)"+(h.clase==="doc"?", o adjunta un PDF.":". Si es una captura o una imagen HEIC, conviértela o haz la foto de nuevo.");continue}
         if(!(k===h.clase||h.clase==="doc"&&(k==="foto"||k==="pdf"))){err=h.clase==="video"?"Aquí necesitamos un vídeo.":"Este tipo de archivo no sirve aquí. Adjunta una foto"+(h.clase==="doc"?" o un PDF.":".");continue}
         if(!file.size){err="El archivo está vacío. Prueba con otro.";continue}
-        if(file.size>MAX_MB*1048576){err=`El archivo supera los ${MAX_MB} MB. Graba un vídeo más corto o con menos calidad.`;continue}
+        if(k!=="foto"&&file.size>=MAX_MB*1048576){err=k==="video"?`El vídeo pesa ${Math.ceil(file.size/1048576)} MB y tiene que pesar menos de ${MAX_MB}. Graba uno más corto o baja la calidad a 720p en los ajustes de la cámara.`:`El archivo tiene que pesar menos de ${MAX_MB} MB.`;continue}
         lista.push({file,url:URL.createObjectURL(file)});
       }
       repinta(h); if(err)marca($("h-"+h.id),err);
@@ -216,8 +218,8 @@ function pintaHueco(h){
 function repinta(h){$("h-"+h.id).replaceWith(pintaHueco(h))}
 function tipoDe(file){
   const e=(file.name.split(".").pop()||"").toLowerCase(), t=file.type;
-  if(t==="image/svg+xml")return "";
-  if(t.startsWith("image/")||/^(jpe?g|png|webp|heic|heif)$/.test(e))return "foto";
+  if(t==="image/jpeg"||!t&&/^jpe?g$/.test(e))return "foto";
+  if(t.startsWith("image/")||/^(png|webp|heic|heif|gif|bmp|tiff?)$/.test(e))return "otra";
   if(t.startsWith("video/")||/^(mp4|mov|m4v|webm|3gp|avi|mkv)$/.test(e))return "video";
   return t==="application/pdf"||e==="pdf"?"pdf":"";
 }

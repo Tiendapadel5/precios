@@ -68,7 +68,7 @@ progress{width:100%;height:12px;accent-color:var(--rojo);margin-top:16px}
 const URL_ENVIO = "https://script.google.com/macros/s/AKfycbwr-BlheRJII1lgpFkFUWLuGVAgfD4CNb1mn6dYq98bkp6Fn-L3GGxBFHUVBRwz6J23iw/exec";
 /* ======================================= */
 </script>
-<header><a href="https://tiendapadel5.com/"><img src="https://tiendapadel5.com/wp-content/uploads/2026/03/logotipo-tiendapadel5-800x419.webp" alt="Padel5" onerror="this.replaceWith('PADEL5')"></a></header>
+<header><a href="https://tiendapadel5.com/"><img src="logo.webp" width="107" height="56" alt="Padel5" onerror="this.replaceWith('PADEL5')"></a></header>
 <main>
 <div id="prueba" class="aviso" hidden><strong>Vista previa.</strong> El formulario aún no está conectado: puedes probarlo, pero no se envía nada.</div>
 
@@ -137,7 +137,7 @@ const f=(id,titulo,ayuda,mas={})=>({id,titulo,ayuda,clase:"foto",max:1,...mas});
 const CARAS=[f("cara1","Cara delantera","La pala entera, de frente."),f("cara2","Cara trasera","La pala entera, por el otro lado.")];
 const CANTOS=[f("canto1","Canto lateral izquierdo","Todo el borde, de arriba abajo."),f("canto2","Canto lateral derecho","Todo el borde, de arriba abajo."),f("canto3","Canto superior","El borde de la parte de arriba.")];
 const ROTURA=f("defecto","Defecto en detalle","De cerca y bien enfocado. Puedes añadir hasta 4 fotos.",{max:4,esDefecto:true});
-const VIDEO=f("video","Vídeo de toda la pala y del defecto","Un vídeo nítido donde se vean las dos caras, los cantos y el defecto de cerca.",{clase:"video",max:2,general:true});
+const VIDEO=f("video","Vídeo de toda la pala y del defecto","Un vídeo nítido donde se vean las dos caras, los cantos y el defecto de cerca. Mejor de menos de un minuto.",{clase:"video",max:2,general:true});
 const PALAS={
   "Adidas":[VIDEO],
   "Bullpadel":[...CARAS,...CANTOS,ROTURA,f("matricula","Matrícula de la pala","El número que empieza por 4.")],
@@ -157,9 +157,9 @@ const TIPOS={
   "Mochila o paletero":[GENERAL,ROTURA],
   "Otro producto":[GENERAL,ROTURA]
 };
-const SONIDO=f("sonido","Vídeo del sonido","Mueve o golpea suavemente la pala para que se oiga el ruido. Graba en un sitio sin ruido.",{clase:"video"});
+const SONIDO=f("sonido","Vídeo del sonido","Mueve o golpea suavemente la pala para que se oiga el ruido. Graba en un sitio sin ruido. Con 10 o 20 segundos basta.",{clase:"video"});
 const FACTURA=f("factura","Factura o ticket de compra","Foto o PDF donde se vean la fecha y el artículo.",{clase:"doc",max:2});
-const MAX_MB=150, TROZO=6*1024*1024;
+const MAX_MB=150, TROZO=2*1024*1024;
 
 const $=id=>document.getElementById(id), radio=n=>document.querySelector(`[name=${n}]:checked`)?.value||"";
 const archivos={};   // id de hueco -> [{file,url}]
@@ -310,9 +310,9 @@ $("form").onsubmit=async e=>{
   }
   enviando=true;$("enviar").disabled=true;$("enviar").textContent="Enviando…";
   const bar=document.createElement("progress");bar.max=1;bar.value=0;bar.setAttribute("aria-label","Progreso del envío");
-  const tx=document.createElement("p");tx.textContent="No cierres esta página. Los vídeos pueden tardar unos minutos.";est.append(bar,tx);
+  const tx=document.createElement("p");tx.textContent="No cierres esta página. Los vídeos pueden tardar varios minutos según tu conexión.";const pct=document.createElement('p');pct.textContent='0 %';pct.setAttribute('aria-hidden','true');est.append(bar,pct,tx);
   try{
-    const id=await enviaTodo(x=>bar.value=x);
+    const id=await enviaTodo(x=>{bar.value=x;pct.textContent=Math.floor(x*100)+' %'});
     enviando=false;$("form").hidden=true;$("ref").textContent=id;$("ref-mail").textContent=$("email").value.trim();
     if(!URL_ENVIO)$("hecho").querySelector("h1").textContent="Así verá el cliente la confirmación";
     $("hecho").hidden=false;$("hecho").focus();scrollTo(0,0);
